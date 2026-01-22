@@ -1,0 +1,1069 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Sotobe Driving School | Dashboard</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <!-- Supabase -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <!-- Google Font -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root{
+      --bg:#f6f8fb;
+      --surface:#ffffff;
+      --text:#0f172a;
+      --muted:#64748b;
+      --border:#e2e8f0;
+      --shadow: 0 10px 30px rgba(2, 6, 23, .08);
+      --shadow-sm: 0 6px 18px rgba(2, 6, 23, .06);
+
+      --primary:#0f2a43;
+      --primary-2:#144a6a;
+      --accent:#2dd4bf;
+      --danger:#ef4444;
+      --warn:#f59e0b;
+
+      --radius:16px;
+      --radius-sm:12px;
+    }
+
+    *{ box-sizing:border-box; }
+    html,body{ height:100%; }
+    body{
+      margin:0;
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background: radial-gradient(1200px 600px at 10% 0%, rgba(45,212,191,.12), transparent 55%),
+                  radial-gradient(1000px 500px at 95% 10%, rgba(20,74,106,.10), transparent 50%),
+                  var(--bg);
+      color:var(--text);
+      -webkit-text-size-adjust: 100%;
+    }
+
+    .page{ min-height:100vh; display:flex; flex-direction:column; }
+
+    header{
+      position:sticky;
+      top:0;
+      z-index:10;
+      background: linear-gradient(135deg, var(--primary), var(--primary-2));
+      color:#fff;
+      border-bottom: 1px solid rgba(255,255,255,.12);
+    }
+
+    .header-inner{
+      max-width:1200px;
+      margin:0 auto;
+      padding:14px 18px;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:14px;
+    }
+
+    .brand{ display:flex; align-items:center; gap:12px; min-width:220px; }
+    .logo{
+      width:40px;height:40px;border-radius:12px;
+      background: rgba(255,255,255,.14);
+      display:grid;place-items:center;
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.12);
+      font-weight:800;
+      letter-spacing:.5px;
+      flex: 0 0 auto;
+    }
+    .brand-title{ display:flex; flex-direction:column; line-height:1.1; min-width:0; }
+    .brand-title strong{ font-size:14px; }
+    .brand-title span{ font-size:12px; opacity:.85; }
+
+    #welcome{ margin:0; font-size:14px; font-weight:600; text-align:right; }
+    .sub-welcome{ font-size:12px; opacity:.85; margin-top:2px; text-align:right; }
+
+    .header-actions{ display:flex; align-items:center; gap:10px; flex:0 0 auto; }
+
+    .btn{
+      border:0;
+      border-radius:12px;
+      padding:10px 12px;
+      font-weight:600;
+      cursor:pointer;
+      transition: transform .05s ease, box-shadow .2s ease, background .2s ease, opacity .2s ease;
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+      user-select:none;
+      white-space:nowrap;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      min-height:44px;
+    }
+    .btn:active{ transform: translateY(1px); }
+
+    .btn-ghost{
+      background: transparent;
+      color:#fff;
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.16);
+    }
+    .btn-ghost:hover{ background: rgba(255,255,255,.10); }
+
+    .btn-danger{
+      background: rgba(239,68,68,.12);
+      color:#fff;
+      box-shadow: inset 0 0 0 1px rgba(239,68,68,.35);
+    }
+    .btn-danger:hover{ background: rgba(239,68,68,.18); }
+
+    main{ width:100%; flex:1; }
+    .container{
+      max-width:1200px;
+      margin: 18px auto 38px;
+      padding: 0 18px;
+      display:grid;
+      gap:18px;
+    }
+
+    .cards{ display:grid; grid-template-columns: repeat(12, 1fr); gap:14px; }
+    .card{
+      grid-column: span 3;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-sm);
+      padding: 16px 16px 14px;
+      position:relative;
+      overflow:hidden;
+      min-width:0;
+    }
+    .card::before{
+      content:"";
+      position:absolute;
+      inset:auto -40px -40px auto;
+      width:120px;height:120px;border-radius:999px;
+      background: rgba(45,212,191,.12);
+    }
+    .card h3{ margin:0; font-size:13px; color: var(--muted); font-weight:600; letter-spacing:.2px; }
+    .metric{ display:flex; align-items:baseline; justify-content:space-between; gap:10px; margin-top:10px; }
+    .card p{ margin:0; font-size:28px; font-weight:800; letter-spacing:-.5px; color: var(--text); }
+    .pill{
+      font-size:12px;
+      font-weight:700;
+      padding:6px 10px;
+      border-radius:999px;
+      background: rgba(20,74,106,.08);
+      color: var(--primary-2);
+      border: 1px solid rgba(20,74,106,.14);
+    }
+
+    .panel{
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 18px;
+      min-width:0;
+    }
+    .panel-header{
+      display:flex;
+      align-items:flex-start;
+      justify-content:space-between;
+      gap:16px;
+      margin-bottom:12px;
+      flex-wrap:wrap;
+    }
+    .panel-title{ margin:0; font-size:15px; font-weight:800; letter-spacing:-.2px; color: var(--text); }
+    .panel-sub{ margin:6px 0 0; color: var(--muted); font-size:13px; line-height:1.45; max-width:720px; }
+
+    .status{ display:flex; align-items:center; gap:10px; color: var(--muted); font-size:12px; white-space:nowrap; }
+    .dot{ width:8px;height:8px;border-radius:999px; background:#22c55e; box-shadow: 0 0 0 4px rgba(34,197,94,.12); }
+    .dot.off{ background: var(--warn); box-shadow: 0 0 0 4px rgba(245,158,11,.14); }
+
+    form{ margin-top:14px; }
+    .grid{ display:grid; grid-template-columns: repeat(12, 1fr); gap:12px; }
+    .field{ grid-column: span 3; display:flex; flex-direction:column; gap:7px; min-width:0; }
+    .field.w4{ grid-column: span 4; }
+    .field.w3{ grid-column: span 3; }
+
+    label{ font-size:12px; color: var(--muted); font-weight:600; }
+
+    input, select{
+      width:100%;
+      border: 1px solid var(--border);
+      background:#fff;
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size:16px;
+      outline:none;
+      transition: box-shadow .2s ease, border-color .2s ease;
+      min-height:44px;
+    }
+    input:focus, select:focus{
+      border-color: rgba(45,212,191,.75);
+      box-shadow: 0 0 0 4px rgba(45,212,191,.14);
+    }
+
+    .form-actions{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      flex-wrap:wrap;
+      gap:10px;
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+
+    .btn-solid{
+      background: linear-gradient(135deg, var(--primary), var(--primary-2));
+      color:#fff;
+      box-shadow: 0 10px 18px rgba(15,42,67,.18);
+    }
+    .btn-solid:hover{ opacity:.95; }
+
+    .btn-outline{
+      background:#fff;
+      color: var(--primary-2);
+      border: 1px solid rgba(20,74,106,.22);
+      box-shadow:none;
+    }
+    .btn-outline:hover{ background: rgba(20,74,106,.06); }
+
+    .hint{ color: var(--muted); font-size:12px; }
+
+    .toolbar{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+      flex-wrap:wrap;
+      margin-top: 10px;
+    }
+
+    .search{ flex: 1 1 320px; position:relative; min-width:0; }
+    .search input{ padding-left:40px; }
+    .search svg{
+      position:absolute; left:12px; top:50%;
+      transform: translateY(-50%);
+      opacity:.55; pointer-events:none;
+    }
+
+    .table-wrap{
+      margin-top:12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      overflow:auto;
+      background:#fff;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    table{
+      width:100%;
+      border-collapse:separate;
+      border-spacing:0;
+      min-width: 760px;
+    }
+
+    thead th{
+      position:sticky;
+      top:0;
+      background: #f8fafc;
+      color:#334155;
+      font-size:12px;
+      text-transform:uppercase;
+      letter-spacing:.6px;
+      font-weight:800;
+      border-bottom: 1px solid var(--border);
+      padding: 12px 12px;
+      text-align:left;
+      white-space:nowrap;
+    }
+
+    tbody td{
+      padding: 12px 12px;
+      border-bottom: 1px solid var(--border);
+      color:#0f172a;
+      font-size:14px;
+      vertical-align:middle;
+      white-space:nowrap;
+    }
+
+    tbody tr:hover td{ background: rgba(2,6,23,.02); }
+
+    .actions{ display:flex; gap:8px; flex-wrap:wrap; }
+
+    .btn-small{
+      padding:10px 12px;
+      border-radius:10px;
+      font-size:12px;
+      font-weight:800;
+      min-height:40px;
+    }
+    .btn-view{
+      background: rgba(45,212,191,.10);
+      color: #0f766e;
+      border: 1px solid rgba(45,212,191,.28);
+    }
+    .btn-view:hover{ background: rgba(45,212,191,.14); }
+
+    .btn-edit{
+      background: rgba(20,74,106,.08);
+      color: var(--primary-2);
+      border: 1px solid rgba(20,74,106,.16);
+    }
+    .btn-edit:hover{ background: rgba(20,74,106,.12); }
+
+    .btn-delete{
+      background: rgba(239,68,68,.08);
+      color: #b91c1c;
+      border: 1px solid rgba(239,68,68,.22);
+    }
+    .btn-delete:hover{ background: rgba(239,68,68,.12); }
+
+    .toast{
+      position: fixed;
+      right: 16px;
+      bottom: 16px;
+      background: #0b1220;
+      color: #fff;
+      border: 1px solid rgba(255,255,255,.12);
+      border-radius: 14px;
+      padding: 12px 12px;
+      box-shadow: 0 16px 40px rgba(0,0,0,.25);
+      max-width: min(360px, calc(100vw - 32px));
+      display:none;
+      z-index:50;
+    }
+    .toast strong{ display:block; font-size:13px; margin-bottom:2px; }
+    .toast span{ font-size:12px; opacity:.85; }
+
+    /* ===== Modal (Student details) ===== */
+    .modal-backdrop{
+      position:fixed;
+      inset:0;
+      background: rgba(2,6,23,.55);
+      display:none;
+      align-items:flex-end;
+      justify-content:center;
+      padding: 16px;
+      z-index:60;
+    }
+    .modal{
+      width: min(720px, 100%);
+      background: var(--surface);
+      border: 1px solid rgba(255,255,255,.14);
+      border-radius: 18px;
+      box-shadow: 0 20px 60px rgba(0,0,0,.35);
+      overflow:hidden;
+    }
+    .modal-head{
+      display:flex;
+      align-items:flex-start;
+      justify-content:space-between;
+      gap:12px;
+      padding: 16px;
+      border-bottom: 1px solid var(--border);
+      background: linear-gradient(180deg, rgba(20,74,106,.06), rgba(255,255,255,0));
+    }
+    .modal-title{ margin:0; font-size:15px; font-weight:800; letter-spacing:-.2px; }
+    .modal-sub{ margin:6px 0 0; color: var(--muted); font-size:13px; line-height:1.4; }
+    .modal-close{
+      border:0;
+      background: rgba(2,6,23,.06);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 10px 12px;
+      cursor:pointer;
+      font-weight:800;
+      min-height:40px;
+    }
+    .modal-body{ padding: 14px 16px 16px; }
+    .detail-grid{
+      display:grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap:12px;
+    }
+    .detail{
+      grid-column: span 6;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      background: #fff;
+      min-width:0;
+    }
+    .detail small{
+      display:block;
+      color: var(--muted);
+      font-weight:700;
+      letter-spacing:.2px;
+      font-size:11px;
+      text-transform:uppercase;
+      margin-bottom:6px;
+    }
+    .detail div{
+      font-size:14px;
+      font-weight:700;
+      color: var(--text);
+      word-break: break-word;
+    }
+    .modal-actions{
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+      padding: 14px 16px 16px;
+      border-top: 1px solid var(--border);
+      background:#fff;
+    }
+
+    /* ===== Mobile ===== */
+    @media (max-width: 1024px){
+      .card{ grid-column: span 6; }
+      .field{ grid-column: span 6; }
+      .field.w4, .field.w3{ grid-column: span 6; }
+    }
+    @media (max-width: 640px){
+      .header-inner{ flex-wrap:wrap; align-items:flex-start; gap:10px; padding:12px 14px; }
+      .brand{ flex: 1 1 100%; min-width:0; }
+      .header-actions{ width:100%; justify-content:space-between; }
+      .header-actions .btn{ flex:1 1 auto; justify-content:center; }
+      #welcome, .sub-welcome{ text-align:left; }
+
+      .container{ margin: 14px auto 28px; padding: 0 14px; gap:14px; }
+      .card{ grid-column: span 12; padding: 14px 14px 12px; }
+      .panel{ padding: 14px; }
+      .field, .field.w4, .field.w3{ grid-column: span 12; }
+
+      .search{ flex:1 1 100%; }
+      table{ min-width: 980px; }
+
+      .detail{ grid-column: span 12; }
+    }
+    @media (min-width: 641px){
+      .modal-backdrop{ align-items:center; }
+      .detail{ grid-column: span 6; }
+    }
+  </style>
+</head>
+
+<body>
+<div class="page">
+
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <div class="logo">SD</div>
+        <div class="brand-title">
+          <strong>Sotobe Driving School</strong>
+          <span>Management Dashboard</span>
+        </div>
+      </div>
+
+      <div style="display:flex; flex-direction:column; align-items:flex-end; gap:2px; min-width:0;">
+        <h2 id="welcome">Loading…</h2>
+        <div class="sub-welcome" id="subWelcome">Signed in</div>
+      </div>
+
+      <div class="header-actions">
+        <button class="btn btn-ghost" id="refreshBtn" type="button" title="Refresh data">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M21 12a9 9 0 1 1-3.1-6.7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            <path d="M21 3v7h-7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          Refresh
+        </button>
+        <button class="btn btn-danger" type="button" onclick="logout()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M10 17l1 0a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            <path d="M15 12H3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            <path d="M6 9l-3 3 3 3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M21 21V3" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".6"/>
+          </svg>
+          Logout
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="container">
+
+      <section class="cards" aria-label="Summary metrics">
+        <div class="card">
+          <h3>Total Students</h3>
+          <div class="metric">
+            <p id="totalStudents">0</p>
+            <span class="pill">All</span>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Training Bookings</h3>
+          <div class="metric">
+            <p id="trainingCount">0</p>
+            <span class="pill">Training</span>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Learners Bookings</h3>
+          <div class="metric">
+            <p id="learnersCount">0</p>
+            <span class="pill">Learners</span>
+          </div>
+        </div>
+        <div class="card">
+          <h3>License Bookings</h3>
+          <div class="metric">
+            <p id="licenseCount">0</p>
+            <span class="pill">License</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" aria-label="Dashboard overview">
+        <div class="panel-header">
+          <div>
+            <h3 class="panel-title">Dashboard Overview</h3>
+            <p class="panel-sub">
+              Manage students and bookings in one place. Use the form to create or update a booking, then track changes in the audit log.
+            </p>
+          </div>
+          <div class="status" title="Live connection status">
+            <span class="dot" id="liveDot"></span>
+            <span id="liveText">Online</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" aria-label="Student bookings">
+        <div class="panel-header">
+          <div>
+            <h3 class="panel-title">Add / Manage Students</h3>
+            <p class="panel-sub">Create a new booking or edit an existing one. Search and manage bookings below.</p>
+          </div>
+          <div class="hint" id="editHint">Tip: Click “Edit” on a row to update it.</div>
+        </div>
+
+        <form id="studentForm" autocomplete="off">
+          <div class="grid">
+            <div class="field w3">
+              <label for="sName">Name</label>
+              <input id="sName" placeholder="e.g. Thabo" required />
+            </div>
+            <div class="field w3">
+              <label for="sSurname">Surname</label>
+              <input id="sSurname" placeholder="e.g. Mokoena" required />
+            </div>
+            <div class="field w3">
+              <label for="sPhone">Phone Number</label>
+              <input id="sPhone" placeholder="e.g. 071 234 5678" required />
+            </div>
+            <div class="field w3">
+              <label for="sAddress">Address</label>
+              <input id="sAddress" placeholder="Optional" />
+            </div>
+
+            <div class="field w4">
+              <label for="sType">Booking Type</label>
+              <select id="sType" required>
+                <option value="">Select booking type</option>
+                <option value="Training">Training</option>
+                <option value="Learners">Learners</option>
+                <option value="License">License</option>
+              </select>
+            </div>
+
+            <div class="field w4">
+              <label for="sDate">Training Date</label>
+              <input type="date" id="sDate" required />
+            </div>
+
+            <div class="field w4">
+              <label for="sTime">Training Time</label>
+              <input type="time" id="sTime" required />
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <div style="display:flex; gap:10px; flex-wrap:wrap;">
+              <button class="btn btn-solid" type="submit" id="saveBtn">
+                <span id="saveBtnText">Save Booking</span>
+              </button>
+              <button class="btn btn-outline" type="button" id="cancelEditBtn" style="display:none;">
+                Cancel Edit
+              </button>
+            </div>
+            <div class="hint" id="formHint">All changes are logged in the audit table.</div>
+          </div>
+        </form>
+
+        <div class="toolbar">
+          <div class="search">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M21 21l-4.3-4.3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+              <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/>
+            </svg>
+            <input id="search" placeholder="Search by name, surname, or phone…" />
+          </div>
+          <div class="hint" id="resultsHint">Showing latest bookings</div>
+        </div>
+
+        <div class="table-wrap" role="region" aria-label="Students table">
+          <table id="studentsTable">
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Phone</th>
+                <th>Type</th>
+                <th>Date</th>
+                <th>Time</th>
+                <th>Instructor</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel" aria-label="Audit log">
+        <div class="panel-header">
+          <div>
+            <h3 class="panel-title">Audit Log</h3>
+            <p class="panel-sub">Recent activity (latest 20 actions).</p>
+          </div>
+          <div class="hint" id="auditHint">Automatically updates after changes.</div>
+        </div>
+
+        <div class="table-wrap" role="region" aria-label="Audit table">
+          <table id="auditTable">
+            <thead>
+              <tr>
+                <th>Action</th>
+                <th>Table</th>
+                <th>By</th>
+                <th>Date</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite">
+    <strong id="toastTitle">Notice</strong>
+    <span id="toastMsg">…</span>
+  </div>
+
+  <!-- Student Details Modal -->
+  <div class="modal-backdrop" id="detailsBackdrop" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="detailsTitle">
+      <div class="modal-head">
+        <div>
+          <h3 class="modal-title" id="detailsTitle">Student Details</h3>
+          <p class="modal-sub" id="detailsSub">View full information for this booking.</p>
+        </div>
+        <button class="modal-close" type="button" onclick="closeDetails()">Close</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="detail-grid" id="detailsGrid"></div>
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn btn-outline" type="button" id="detailsEditBtn">Edit</button>
+        <button class="btn btn-danger" type="button" id="detailsDeleteBtn">Delete</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  // Supabase client
+  const supabaseClient = supabase.createClient(
+    "https://utkqgrarqstaindklhti.supabase.co",
+    "sb_publishable_ZhHG6n_G46hHApp5dy6dlg__7ExAeMB"
+  );
+
+  // NOTE:
+  // We removed the `profiles` join to fix:
+  // "Could not find a relationship between 'students' and 'profiles'".
+  // Instructor will show "—" until you add an FK relationship.
+
+  let editingId = null;
+  let allStudentsCache = [];
+  let openStudentId = null;
+
+  function toast(title, msg){
+    const el = document.getElementById("toast");
+    document.getElementById("toastTitle").textContent = title;
+    document.getElementById("toastMsg").textContent = msg;
+    el.style.display = "block";
+    clearTimeout(window.__toastTimer);
+    window.__toastTimer = setTimeout(() => el.style.display = "none", 3500);
+  }
+
+  function setLive(isOnline){
+    const dot = document.getElementById("liveDot");
+    const text = document.getElementById("liveText");
+    if(isOnline){
+      dot.classList.remove("off");
+      text.textContent = "Online";
+    }else{
+      dot.classList.add("off");
+      text.textContent = "Limited";
+    }
+  }
+
+  function fmtDate(iso){
+    if(!iso) return "";
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return iso;
+    return d.toLocaleDateString(undefined, { year:"numeric", month:"short", day:"2-digit" });
+  }
+
+  function fmtDateTime(dt){
+    if(!dt) return "";
+    const d = new Date(dt);
+    if (Number.isNaN(d.getTime())) return dt;
+    return d.toLocaleString();
+  }
+
+  async function protectPage() {
+    const { data: { session }, error } = await supabaseClient.auth.getSession();
+
+    if (error) {
+      setLive(false);
+      toast("Session error", "Unable to verify login. Please sign in again.");
+      window.location.href = "index.html";
+      return;
+    }
+    if (!session) {
+      window.location.href = "index.html";
+      return;
+    }
+
+    const user = session.user;
+    const name = user.user_metadata?.name || "User";
+    const surname = user.user_metadata?.surname || "";
+    document.getElementById("welcome").innerText = `Hello, ${name} ${surname}`.trim();
+    document.getElementById("subWelcome").innerText = user.email ? user.email : "Signed in";
+    setLive(true);
+
+    await refreshAll();
+  }
+
+  async function logout() {
+    await supabaseClient.auth.signOut();
+    window.location.href = "index.html";
+  }
+
+  async function refreshAll(){
+    await Promise.all([
+      loadStudents(),
+      loadStats(),
+      loadAudit()
+    ]);
+  }
+
+  async function loadStats() {
+    const { data: students, error } = await supabaseClient
+      .from('students')
+      .select('booking_type');
+
+    if (error) {
+      setLive(false);
+      toast("Stats error", error.message || "Could not load statistics.");
+      return;
+    }
+    if (!students) return;
+
+    document.getElementById('totalStudents').innerText = students.length;
+    document.getElementById('trainingCount').innerText = students.filter(s => s.booking_type === 'Training').length;
+    document.getElementById('learnersCount').innerText = students.filter(s => s.booking_type === 'Learners').length;
+    document.getElementById('licenseCount').innerText = students.filter(s => s.booking_type === 'License').length;
+  }
+
+  const form = document.getElementById('studentForm');
+  const tableBody = document.querySelector('#studentsTable tbody');
+  const searchEl = document.getElementById("search");
+
+  function renderStudents(rows){
+    tableBody.innerHTML = '';
+
+    rows.forEach(s => {
+      const tr = document.createElement('tr');
+
+      // No profiles relationship -> show placeholder
+      const instructor = "—";
+
+      tr.innerHTML = `
+        <td>${(s.name || '')} ${(s.surname || '')}</td>
+        <td>${s.phone || ''}</td>
+        <td>${s.booking_type || ''}</td>
+        <td>${fmtDate(s.training_date)}</td>
+        <td>${s.training_time || ''}</td>
+        <td>${instructor}</td>
+        <td>
+          <div class="actions">
+            <button class="btn btn-small btn-view" type="button" onclick="viewStudent('${s.id}')">View</button>
+            <button class="btn btn-small btn-edit" type="button" onclick="editStudent('${s.id}')">Edit</button>
+            <button class="btn btn-small btn-delete" type="button" onclick="deleteStudent('${s.id}')">Delete</button>
+          </div>
+        </td>
+      `;
+      tableBody.appendChild(tr);
+    });
+
+    document.getElementById("resultsHint").textContent = `Showing ${rows.length} booking(s)`;
+  }
+
+  async function loadStudents() {
+    const { data, error } = await supabaseClient
+      .from('students')
+      .select('*')  // ✅ FIX: no profiles join
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      setLive(false);
+      toast("Load error", error.message || "Could not load student bookings.");
+      return;
+    }
+
+    allStudentsCache = data || [];
+    applySearchFilter();
+  }
+
+  function applySearchFilter(){
+    const q = (searchEl.value || "").toLowerCase().trim();
+    if(!q){
+      renderStudents(allStudentsCache);
+      return;
+    }
+    const filtered = allStudentsCache.filter(s => {
+      const name = `${s.name || ''} ${s.surname || ''}`.toLowerCase();
+      const phone = (s.phone || "").toLowerCase();
+      return name.includes(q) || phone.includes(q);
+    });
+    renderStudents(filtered);
+  }
+  searchEl.addEventListener("input", applySearchFilter);
+
+  function setEditingUI(isEditing){
+    const cancelBtn = document.getElementById("cancelEditBtn");
+    const saveBtnText = document.getElementById("saveBtnText");
+    const editHint = document.getElementById("editHint");
+
+    if(isEditing){
+      cancelBtn.style.display = "inline-flex";
+      saveBtnText.textContent = "Update Booking";
+      editHint.textContent = "Editing mode: update fields and click “Update Booking”.";
+    }else{
+      cancelBtn.style.display = "none";
+      saveBtnText.textContent = "Save Booking";
+      editHint.textContent = "Tip: Click “Edit” on a row to update it.";
+    }
+  }
+
+  document.getElementById("cancelEditBtn").addEventListener("click", () => {
+    editingId = null;
+    form.reset();
+    setEditingUI(false);
+    toast("Cancelled", "Edit mode closed.");
+  });
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+
+    const payload = {
+      name: sName.value.trim(),
+      surname: sSurname.value.trim(),
+      phone: sPhone.value.trim(),
+      address: sAddress.value.trim(),
+      booking_type: sType.value,
+      training_date: sDate.value,
+      training_time: sTime.value
+    };
+
+    if(!payload.name || !payload.surname || !payload.phone || !payload.booking_type || !payload.training_date || !payload.training_time){
+      toast("Missing info", "Please complete all required fields.");
+      return;
+    }
+
+    let res;
+    if (editingId) {
+      res = await supabaseClient.from('students').update(payload).eq('id', editingId);
+    } else {
+      res = await supabaseClient.from('students').insert(payload);
+    }
+
+    if (res.error) {
+      toast("Save error", res.error.message || "Could not save booking.");
+      return;
+    }
+
+    toast("Success", editingId ? "Booking updated." : "Booking saved.");
+    editingId = null;
+    form.reset();
+    setEditingUI(false);
+
+    await refreshAll();
+  });
+
+  async function editStudent(id) {
+    const { data, error } = await supabaseClient
+      .from('students')
+      .select('*')
+      .eq('id', id)
+      .single();
+
+    if (error) {
+      toast("Edit error", error.message || "Could not open booking for edit.");
+      return;
+    }
+
+    editingId = id;
+    sName.value = data.name || '';
+    sSurname.value = data.surname || '';
+    sPhone.value = data.phone || '';
+    sAddress.value = data.address || '';
+    sType.value = data.booking_type || '';
+    sDate.value = data.training_date || '';
+    sTime.value = data.training_time || '';
+
+    setEditingUI(true);
+    toast("Editing", "Update the fields and click “Update Booking”.");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  async function deleteStudent(id) {
+    if (!confirm('Delete this booking?')) return;
+
+    const { error } = await supabaseClient.from('students').delete().eq('id', id);
+
+    if (error) {
+      toast("Delete error", error.message || "Could not delete booking.");
+      return;
+    }
+
+    toast("Deleted", "Booking removed.");
+    closeDetails();
+    await refreshAll();
+  }
+
+  // ===== Details Modal =====
+  function openDetails(){
+    const b = document.getElementById("detailsBackdrop");
+    b.style.display = "flex";
+    b.setAttribute("aria-hidden", "false");
+    document.body.style.overflow = "hidden";
+  }
+
+  function closeDetails(){
+    const b = document.getElementById("detailsBackdrop");
+    b.style.display = "none";
+    b.setAttribute("aria-hidden", "true");
+    document.body.style.overflow = "";
+    openStudentId = null;
+  }
+
+  document.getElementById("detailsBackdrop").addEventListener("click", (e) => {
+    if (e.target.id === "detailsBackdrop") closeDetails();
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") closeDetails();
+  });
+
+  function detailCard(label, value){
+    const safe = (value === null || value === undefined || value === "") ? "—" : value;
+    return `
+      <div class="detail">
+        <small>${label}</small>
+        <div>${safe}</div>
+      </div>
+    `;
+  }
+
+  async function viewStudent(id){
+    openStudentId = id;
+
+    const { data, error } = await supabaseClient
+      .from('students')
+      .select('*')
+      .eq('id', id)
+      .single();
+
+    if (error) {
+      toast("View error", error.message || "Could not load student details.");
+      return;
+    }
+
+    document.getElementById("detailsTitle").textContent = "Student Details";
+    document.getElementById("detailsSub").textContent = `${data.name || ""} ${data.surname || ""}`.trim() || "Booking details";
+
+    const grid = document.getElementById("detailsGrid");
+    grid.innerHTML = [
+      detailCard("Name", data.name),
+      detailCard("Surname", data.surname),
+      detailCard("Phone", data.phone),
+      detailCard("Address", data.address),
+      detailCard("Booking Type", data.booking_type),
+      detailCard("Training Date", fmtDate(data.training_date)),
+      detailCard("Training Time", data.training_time),
+      detailCard("Instructor", "—"),
+      detailCard("Created At", fmtDateTime(data.created_at)),
+      detailCard("Updated At", fmtDateTime(data.updated_at))
+    ].join("");
+
+    document.getElementById("detailsEditBtn").onclick = async () => {
+      closeDetails();
+      await editStudent(id);
+    };
+
+    document.getElementById("detailsDeleteBtn").onclick = async () => {
+      await deleteStudent(id);
+    };
+
+    openDetails();
+  }
+
+  async function loadAudit() {
+    const { data, error } = await supabaseClient
+      .from('audit_logs')
+      .select('*')
+      .order('performed_at', { ascending: false })
+      .limit(20);
+
+    if (error) {
+      toast("Audit error", error.message || "Could not load audit log.");
+      return;
+    }
+
+    const body = document.querySelector('#auditTable tbody');
+    body.innerHTML = '';
+
+    (data || []).forEach(log => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${log.action || ''}</td>
+        <td>${log.table_name || ''}</td>
+        <td>${log.performed_by_name || ''}</td>
+        <td>${new Date(log.performed_at).toLocaleString()}</td>
+      `;
+      body.appendChild(tr);
+    });
+  }
+
+  document.getElementById("refreshBtn").addEventListener("click", async () => {
+    await refreshAll();
+    toast("Updated", "Dashboard data refreshed.");
+  });
+
+  protectPage();
+</script>
+
+</body>
+</html>

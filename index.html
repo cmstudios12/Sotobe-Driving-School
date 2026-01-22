@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Sotobe Driving School | Login</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#203a43" />
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+
+  <style>
+    * { box-sizing: border-box; font-family: 'Poppins', sans-serif; }
+
+    /* Stop iOS auto-zoom by keeping inputs >= 16px */
+    input, button { font-size: 16px; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+      padding: 18px;
+    }
+
+    .container {
+      background: #fff;
+      width: 100%;
+      max-width: 420px;
+      padding: 26px;
+      border-radius: 16px;
+      box-shadow: 0 18px 45px rgba(0,0,0,.25);
+      border: 1px solid rgba(0,0,0,.06);
+    }
+
+    .brand {
+      text-align: center;
+      margin-bottom: 18px;
+    }
+    .brand h2 {
+      margin: 0;
+      color: #203a43;
+      font-weight: 600;
+      letter-spacing: .2px;
+    }
+    .brand p {
+      margin: 6px 0 0;
+      font-size: 13px;
+      color: #6b7280;
+    }
+
+    input {
+      width: 100%;
+      padding: 12px 12px;
+      margin: 10px 0;
+      border-radius: 10px;
+      border: 1px solid #d1d5db;
+      outline: none;
+      transition: .15s ease;
+      background: #fff;
+    }
+    input:focus {
+      border-color: #203a43;
+      box-shadow: 0 0 0 4px rgba(32,58,67,.12);
+    }
+
+    button {
+      width: 100%;
+      padding: 12px;
+      margin-top: 12px;
+      border: none;
+      border-radius: 10px;
+      background: #203a43;
+      color: #fff;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      transition: .15s ease;
+      min-height: 46px;
+      font-weight: 600;
+    }
+    button:hover { background: #2c5364; transform: translateY(-1px); }
+    button:active { transform: translateY(0); }
+    button:disabled { opacity: .7; cursor: not-allowed; transform: none; }
+
+    .toggle {
+      text-align: center;
+      margin-top: 14px;
+      cursor: pointer;
+      color: #203a43;
+      font-weight: 600;
+      user-select: none;
+      font-size: 14px;
+    }
+
+    .hidden { display: none; }
+
+    .message {
+      margin-top: 12px;
+      text-align: center;
+      font-size: 13px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      display: none;
+    }
+    .success {
+      display: block;
+      color: #1e8e3e;
+      background: rgba(30, 142, 62, .10);
+      border-color: rgba(30, 142, 62, .25);
+    }
+    .error {
+      display: block;
+      color: #c0392b;
+      background: rgba(192, 57, 43, .08);
+      border-color: rgba(192, 57, 43, .25);
+    }
+
+    /* spinner */
+    .spinner {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: 2px solid rgba(255,255,255,.4);
+      border-top-color: #fff;
+      animation: spin .8s linear infinite;
+      display: none;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Nice popup (modal) */
+    .modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 1000;
+    }
+    .modal.show { display: flex; }
+
+    .modalCard {
+      width: 100%;
+      max-width: 420px;
+      background: #fff;
+      border-radius: 16px;
+      box-shadow: 0 18px 45px rgba(0,0,0,.25);
+      border: 1px solid rgba(0,0,0,.06);
+      padding: 18px;
+      text-align: left;
+    }
+    .modalTitle {
+      margin: 0;
+      color: #203a43;
+      font-size: 18px;
+      font-weight: 700;
+    }
+    .modalText {
+      margin: 8px 0 0;
+      color: #4b5563;
+      font-size: 14px;
+      line-height: 1.45;
+    }
+    .modalActions {
+      display: flex;
+      gap: 10px;
+      margin-top: 14px;
+    }
+    .btnGhost {
+      flex: 1;
+      background: #eef2f7;
+      color: #203a43;
+    }
+    .btnGhost:hover { background: #e6edf5; }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+    <div class="brand">
+      <h2 id="formTitle">Instructor Login</h2>
+      <p>Sotobe Driving School</p>
+    </div>
+
+    <!-- REGISTER -->
+    <div id="registerForm" class="hidden">
+      <input type="text" id="regName" placeholder="Name" autocomplete="given-name" />
+      <input type="text" id="regSurname" placeholder="Surname" autocomplete="family-name" />
+      <input type="tel" id="regPhone" placeholder="Phone (optional)" autocomplete="tel" inputmode="tel" />
+      <input type="email" id="regEmail" placeholder="Email" autocomplete="email" inputmode="email" />
+      <input type="password" id="regPassword" placeholder="Password" autocomplete="new-password" />
+
+      <button id="registerBtn">
+        <span>Register</span>
+        <span class="spinner" id="registerSpin"></span>
+      </button>
+    </div>
+
+    <!-- LOGIN -->
+    <div id="loginForm">
+      <input type="email" id="loginEmail" placeholder="Email" autocomplete="email" inputmode="email" />
+      <input type="password" id="loginPassword" placeholder="Password" autocomplete="current-password" />
+
+      <button id="loginBtn">
+        <span>Login</span>
+        <span class="spinner" id="loginSpin"></span>
+      </button>
+    </div>
+
+    <div class="toggle" id="toggleBtn">
+      <span id="toggleText">Don't have an account? Register</span>
+    </div>
+
+    <div class="message" id="message"></div>
+  </div>
+
+  <!-- Welcome popup -->
+  <div class="modal" id="welcomeModal" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle">
+    <div class="modalCard">
+      <h3 class="modalTitle" id="welcomeTitle">Welcome!</h3>
+      <p class="modalText" id="welcomeText">Signing you in…</p>
+
+      <div class="modalActions">
+        <button class="btnGhost" id="closeWelcomeBtn" type="button">Close</button>
+        <button id="continueBtn" type="button">Continue</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const supabaseUrl = "https://utkqgrarqstaindklhti.supabase.co"; const supabaseKey = "sb_publishable_ZhHG6n_G46hHApp5dy6dlg__7ExAeMB";
+
+    const supabaseClient = supabase.createClient(supabaseUrl, supabaseKey);
+
+    // UI refs
+    const registerForm = document.getElementById("registerForm");
+    const loginForm = document.getElementById("loginForm");
+    const formTitle = document.getElementById("formTitle");
+    const toggleText = document.getElementById("toggleText");
+    const message = document.getElementById("message");
+
+    const regName = document.getElementById("regName");
+    const regSurname = document.getElementById("regSurname");
+    const regPhone = document.getElementById("regPhone");
+    const regEmail = document.getElementById("regEmail");
+    const regPassword = document.getElementById("regPassword");
+
+    const loginEmail = document.getElementById("loginEmail");
+    const loginPassword = document.getElementById("loginPassword");
+
+    const registerBtn = document.getElementById("registerBtn");
+    const loginBtn = document.getElementById("loginBtn");
+    const registerSpin = document.getElementById("registerSpin");
+    const loginSpin = document.getElementById("loginSpin");
+
+    const welcomeModal = document.getElementById("welcomeModal");
+    const welcomeText = document.getElementById("welcomeText");
+    const closeWelcomeBtn = document.getElementById("closeWelcomeBtn");
+    const continueBtn = document.getElementById("continueBtn");
+
+    // ===========================
+    // Nice helper functions
+    // ===========================
+    const ui = {
+      showMsg(text, type = "success") {
+        message.className = "message " + type;
+        message.textContent = text;
+        message.style.display = "block";
+      },
+      clearMsg() {
+        message.style.display = "none";
+        message.textContent = "";
+        message.className = "message";
+      },
+      setLoading(btn, spin, isLoading) {
+        btn.disabled = isLoading;
+        spin.style.display = isLoading ? "inline-block" : "none";
+      },
+      toggleMode(mode) {
+        ui.clearMsg();
+        const isLogin = mode === "login";
+        registerForm.classList.toggle("hidden", isLogin);
+        loginForm.classList.toggle("hidden", !isLogin);
+        formTitle.innerText = isLogin ? "Instructor Login" : "Instructor Register";
+        toggleText.innerText = isLogin ? "Don't have an account? Register" : "Already have an account? Login";
+        if (!isLogin) regName.focus();
+        if (isLogin) loginEmail.focus();
+      },
+      openWelcome(name, surname) {
+        welcomeText.innerHTML = `Hello <b>${name} ${surname}</b> 👋<br/>Welcome to Sotobe Driving School Dashboard.`;
+        welcomeModal.classList.add("show");
+      },
+      closeWelcome() {
+        welcomeModal.classList.remove("show");
+      }
+    };
+
+    const validate = {
+      email(v) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v); },
+      password(v) { return (v || "").length >= 6; }
+    };
+
+    // Close modal actions
+    closeWelcomeBtn.addEventListener("click", ui.closeWelcome);
+    continueBtn.addEventListener("click", () => {
+      ui.closeWelcome();
+      // Redirect to dashboard
+      window.location.href = "dashboard.html";
+    });
+    // Close modal when clicking outside card
+    welcomeModal.addEventListener("click", (e) => {
+      if (e.target === welcomeModal) ui.closeWelcome();
+    });
+
+    // Toggle register/login
+    document.getElementById("toggleBtn").addEventListener("click", () => {
+      const currentlyLogin = registerForm.classList.contains("hidden");
+      ui.toggleMode(currentlyLogin ? "register" : "login");
+    });
+
+    // Submit on Enter
+    document.addEventListener("keydown", (e) => {
+      if (e.key !== "Enter") return;
+      if (!registerForm.classList.contains("hidden")) registerBtn.click();
+      if (!loginForm.classList.contains("hidden")) loginBtn.click();
+    });
+
+    // ===========================
+    // REGISTER
+    // ===========================
+    registerBtn.addEventListener("click", async () => {
+      ui.clearMsg();
+
+      const name = regName.value.trim();
+      const surname = regSurname.value.trim();
+      const phone = regPhone.value.trim();
+      const email = regEmail.value.trim();
+      const password = regPassword.value;
+
+      if (!name || !surname || !email || !password) {
+        ui.showMsg("Name, Surname, Email, Password are required.", "error");
+        return;
+      }
+      if (!validate.email(email)) {
+        ui.showMsg("Please enter a valid email address.", "error");
+        return;
+      }
+      if (!validate.password(password)) {
+        ui.showMsg("Password must be at least 6 characters.", "error");
+        return;
+      }
+
+      try {
+        ui.setLoading(registerBtn, registerSpin, true);
+
+        const { data, error } = await supabaseClient.auth.signUp({
+          email,
+          password,
+          options: { data: { name, surname, phone } }
+        });
+
+        if (error) {
+          ui.showMsg(error.message, "error");
+          return;
+        }
+
+        // No email confirmation: keep it simple
+        ui.showMsg("Registration successful. You can login now.", "success");
+
+        // Switch to login
+        ui.toggleMode("login");
+        loginEmail.value = email;
+        loginPassword.value = "";
+        loginPassword.focus();
+
+      } catch (e) {
+        ui.showMsg("Something went wrong. Please try again.", "error");
+      } finally {
+        ui.setLoading(registerBtn, registerSpin, false);
+      }
+    });
+
+    // ===========================
+    // LOGIN
+    // ===========================
+    loginBtn.addEventListener("click", async () => {
+      ui.clearMsg();
+
+      const email = loginEmail.value.trim();
+      const password = loginPassword.value;
+
+      if (!email || !password) {
+        ui.showMsg("Email and password are required.", "error");
+        return;
+      }
+      if (!validate.email(email)) {
+        ui.showMsg("Please enter a valid email address.", "error");
+        return;
+      }
+
+      try {
+        ui.setLoading(loginBtn, loginSpin, true);
+
+        const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+        if (error) {
+          ui.showMsg(error.message, "error");
+          return;
+        }
+
+        // Pull profile from table
+        const { data: profile, error: pErr } = await supabaseClient
+          .from("profiles")
+          .select("name, surname")
+          .eq("id", data.user.id)
+          .single();
+
+        if (pErr) {
+          ui.showMsg("Logged in but profile not found: " + pErr.message, "error");
+          return;
+        }
+
+        // Nice welcome popup -> Continue goes to dashboard.html
+        ui.openWelcome(profile.name, profile.surname);
+
+      } catch (e) {
+        ui.showMsg("Something went wrong. Please try again.", "error");
+      } finally {
+        ui.setLoading(loginBtn, loginSpin, false);
+      }
+    });
+
+    // default mode
+    ui.toggleMode("login");
+  </script>
+</body>
+</html>
